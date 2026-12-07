@@ -245,6 +245,7 @@ h1, h2, h3, .titulo-tablero, .btn-crear-pizarra {
     border-radius: 4px;
 }
 
+
 .pizarra-item[data-estado="TRACK EN MASTER"] { border-left-color: var(--estado-master); }
 .pizarra-item[data-estado="TIRANDO"] { border-left-color: var(--estado-tirando); }
 .pizarra-item[data-estado="AFINANDO"] { border-left-color: var(--estado-afinando); }

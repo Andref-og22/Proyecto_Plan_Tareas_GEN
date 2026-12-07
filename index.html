@@ -1,197 +1,293 @@
-<!-- Estructura principal del Planificador de tareas -->
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Planificador de Tareas</title>
     <link rel="shortcut icon" href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQtvkLt-2GnP4yzX9qwkuj9V4x5sEAlNfPgugzZSbRUOA&s=10" type="image/x-icon">
-    <link rel="stylesheet" href="styles.css">
-    <!-- Font awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <!-- Fuentes de respaldo (mientras cargas Banda Note y Vintage Notes en /fonts) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
 
     <!-- Bootstrap 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <!-- Hoja de estilos propia -->
+    <link rel="stylesheet" href="styles.css">
 </head>
 <body>
     <!-- Video de fondo -->
     <video autoplay muted loop playsinline class="video-bg">
         <source src="video-fondo-one.mp4" type="video/mp4">
     </video>
+    <div class="bg-tint"></div>
 
-    
-    <header>
-        <nav>
-            
-        </nav>
-    </header>
-    <div class="container">
-        <div class="row">
+    <!-- Franja lateral estática del piano -->
+    <aside class="piano-strip d-flex" aria-hidden="true">
+        <img src="img-piano-estatica.jpg" alt="Teclado de piano">
+    </aside>
 
-            <!-- Espacio del main -->
-            <div class="col-md-10">
+    <!-- NAVBAR -->
+    <header class="glass-nav sticky-top">
+        <div class="container-fluid px-3 px-lg-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
 
-                <main>
+                <!-- Izquierda: Fecha y hora -->
+                <div class="nav-clock" id="fecha-hora-actual">
+                    <span id="texto-fecha">Vie, 4 dic 2026</span>
+                    <span class="clock-sep">|</span>
+                    <span id="texto-hora">22:44</span>
+                </div>
 
-                    <div class="row">
-                        <div class="col-12 col-lg-4">
+                <!-- Mis Pizarras -->
+                <div class="nav-center">
+                    <button type="button" class="btn-piano" id="btn-mis-pizarras">
+                        <i class="fa-solid fa-table-columns me-1"></i> Mis Pizarras
+                    </button>
+                </div>
 
-                            <button id="btn-crear-tarea" class="btn btn-success mb-3 mt-5">
-                                CREAR TAREA
-                            </button>
+                <!-- Derecha: Mi Repertorio y Login / Sesión -->
+                <div class="d-flex align-items-center gap-2" id="nav-acciones-derecha">
+                    <button type="button" class="btn-piano-outline" id="btn-mi-repertorio">
+                        <i class="fa-solid fa-music me-1"></i> Mi Repertorio
+                    </button>
 
-                            <section id="formulario">
-
-                                <!-- Llamamos al componente Alert de Bootstrap -->
-                                <div id="mensaje-alerta" class="alert alert-danger d-none mt-4" role="alert">
-                                    <strong>¡Error!</strong> Por favor, completa todos los campos requeridos.
-                                </div>
-
-                                <form class="row g-3 mt-5 needs-validation" novalidate>
-                                    <div class="col-12 col-md-12">
-                                        <label for="nombre-tarea" class="form-label">Nombre de la tarea</label>
-                                        <input type="text" class="form-control" id="nombre-tarea" required>
-                                        <div class="valid-feedback">
-                                        Looks good!
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="col-12 col-md-12">
-                                        <label for="desciption-tarea" class="form-label">Descripción</label>
-                                        <input type="text" class="form-control" id="description-tarea" required>
-                                        <div class="invalid-feedback">
-                                        Escribe la descripción de la tarea.
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="col-12 col-md-12">
-                                        <label for="fecha-entrega" class="form-label">Fecha de entrega</label>
-                                        <input type="date" class="form-control" id="fecha-entrega" required>
-                                        <div class="invalid-feedback">
-                                        Selecciona una fecha valida.
-                                        </div>
-                                    </div>
-
-                                    <div class="col-12 col-md-12">
-                                        <label for="estado-tarea" class="form-label">Estado</label>
-                                        <select class="form-select" id="estado-tarea" required>
-                                        <option selected disabled value="">Selecciona el estado de tu tarea</option>
-                                        <option value="toDo">To Do</option>
-                                        <option value="doing">Doing</option>
-                                        <option value="checking">Checking</option>
-                                        <option value="done">Done</option>
-                                        </select>
-                                        <div class="invalid-feedback">
-                                        Selecciona un estado válido.
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="col-12">
-                                        <button class="btn btn-primary" type="submit">Agregar tarea</button>
-                                    </div>
-                                    </form>
-
-                            </section>
-                            
-                        </div>
-
-                        <div class="col-12 col-lg-8">
-                            <!-- TAREAS -->
-                            <section id="tarjeta_tarea" class="mt-5">
-                                <div class="text-center">
-                                    <div class="row g-3 justify-content-center">
-                                        <!-- TAREA 1: Pendiente badge bg-warning -->
-                                        <div class="col-12 col-md-6 col-lg-4" id="tarea1">
-                                            <div class="card h-100 mx-auto" style="max-width: 18rem;">
-                                                <div class="card-body">
-                                                    <h5 class="card-title">Terminar Sesión Inicio en Boronvino</h5>
-                                                    <span class="badge bg-warning text-dark mb-2">Pendiente</span>
-                                                    <p class="card-text">Agregar los estilos pendientes en el carrusel</p>
-                                                    <p class="card-text"><small class="text-muted">Entrega: 6/11/2026</small></p>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- TAREA 2: En progreso = badge bg-primary -->
-                                        <div class="col-12 col-md-6 col-lg-4" id="tarea2">
-                                            <div class="card h-100 mx-auto" style="max-width: 18rem;">
-                                                <div class="card-body">
-                                                    <h5 class="card-title">Estilos para el form Admin</h5>
-                                                    <span class="badge bg-primary mb-2">En progreso</span>
-                                                    <p class="card-text">Agregar color, estilos y algunos íconos al formulario.</p>
-                                                    <p class="card-text"><small class="text-muted">Entrega: 5/11/2026</small></p>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- TAREA 3: Completado = badge bg-success -->
-                                        <div class="col-12 col-md-6 col-lg-4" id="tarea3">
-                                            <div class="card h-100 mx-auto" style="max-width: 18rem;">
-                                                <div class="card-body">
-                                                    <h5 class="card-title">Crear la estructura del form para e ADMIN</h5>
-                                                    <span class="badge bg-success mb-2">Completado</span>
-                                                    <p class="card-text">Armar la estructura con HTML y Bootstrap, implementando los inputs necesarios.</p>
-                                                    <p class="card-text"><small class="text-muted">Entrega: 05/11/2026</small></p>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- TAREA 3: Completado = badge bg-success -->
-                                        <div class="col-12 col-md-6 col-lg-4" id="tarea3">
-                                            <div class="card h-100 mx-auto" style="max-width: 18rem;">
-                                                <div class="card-body">
-                                                    <h5 class="card-title">Crear la estructura del form para e ADMIN</h5>
-                                                    <span class="badge bg-success mb-2">Completado</span>
-                                                    <p class="card-text">Armar la estructura con HTML y Bootstrap, implementando los inputs necesarios.</p>
-                                                    <p class="card-text"><small class="text-muted">Entrega: 05/11/2026</small></p>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- TAREA 3: Completado = badge bg-success -->
-                                        <div class="col-12 col-md-6 col-lg-4" id="tarea3">
-                                            <div class="card h-100 mx-auto" style="max-width: 18rem;">
-                                                <div class="card-body">
-                                                    <h5 class="card-title">Crear la estructura del form para e ADMIN</h5>
-                                                    <span class="badge bg-success mb-2">Completado</span>
-                                                    <p class="card-text">Armar la estructura con HTML y Bootstrap, implementando los inputs necesarios.</p>
-                                                    <p class="card-text"><small class="text-muted">Entrega: 05/11/2026</small></p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                            </section>
-                        </div>
-
-                            <section>
-
-                            </section>
-                    
+                    <div id="auth-area">
+                        <button type="button" class="btn-piano-accent" id="btn-abrir-login">
+                            <i class="fa-regular fa-user me-1"></i> Login
+                        </button>
                     </div>
-                </main>
-
-            </div>
-
-            <!-- Espacio del Div de la imagen estática -->
-            <div class="col-md-2">
-
-                <div class="lateral">
-                    <img id="imagen-lateral" src="img-piano-estatica.jpg" alt="Imagen de piano estática">
                 </div>
 
             </div>
         </div>
-    </div>
-                
+    </header>
 
-    <footer>
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-workspace">
+        <div class="container-fluid px-3 px-lg-4">
 
+            <!-- Divs de ESTADOS (TO DO: Partitura del día | DOING: Tirando/Mixing | CHECKING: Afinando | DONE: ¡Salió! ¡Cuadrado!) -->
+            <section class="row g-3 g-lg-4" id="grid-tableros">
+                <div class="col-12 col-md-6">
+                    <div class="glass-panel tablero-box" data-estado="TO DO">
+                        <div class="tablero-header">
+                            <h2 class="titulo-tablero">Partitura del Día</h2>
+                            <span class="contador-pizarras" id="count-todo">0</span>
+                        </div>
+                        <div class="lista-pizarras-estado" id="lista-todo"></div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <div class="glass-panel tablero-box" data-estado="DOING">
+                        <div class="tablero-header">
+                            <h2 class="titulo-tablero">Tirando | Mixing</h2>
+                            <span class="contador-pizarras" id="count-doing">0</span>
+                        </div>
+                        <div class="lista-pizarras-estado" id="lista-doing"></div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <div class="glass-panel tablero-box" data-estado="CHECKING">
+                        <div class="tablero-header">
+                            <h2 class="titulo-tablero">Afinando</h2>
+                            <span class="contador-pizarras" id="count-checking">0</span>
+                        </div>
+                        <div class="lista-pizarras-estado" id="lista-checking"></div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <div class="glass-panel tablero-box" data-estado="DONE">
+                        <div class="tablero-header">
+                            <h2 class="titulo-tablero">¡Salió! ¡Cuadrado!</h2>
+                            <span class="contador-pizarras" id="count-done">0</span>
+                        </div>
+                        <div class="lista-pizarras-estado" id="lista-done"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Parte 5: Botón mediano para crear pizarra -->
+            <section class="crear-pizarra-bar text-center my-4">
+                <button type="button" class="btn-crear-pizarra" id="btn-toggle-form-pizarra">
+                    <i class="fa-solid fa-plus me-2"></i> Crear Pizarra
+                </button>
+
+                <!-- Formulario plegable (se habilita/envía y abre el modal Mis Pizarras) -->
+                <div class="glass-panel form-pizarra-wrap mt-3 mx-auto text-start d-none" id="contenedor-form-pizarra">
+                    <div id="alerta-pizarra" class="alert alert-danger py-2 px-3 d-none" role="alert">
+                        Completa el nombre y selecciona un estado inicial.
+                    </div>
+
+                    <form id="form-nueva-pizarra" class="row g-3" novalidate>
+                        <div class="col-12 col-md-6">
+                            <label for="nombre-pizarra" class="form-label">Nombre de la pizarra</label>
+                            <input type="text" class="form-control input-glass" id="nombre-pizarra" placeholder="Ej. Proyecto Boronvino" required>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label for="estado-pizarra" class="form-label">Estado inicial</label>
+                            <select class="form-select input-glass" id="estado-pizarra" required>
+                                <option value="" selected disabled>Elige un estado</option>
+                                <option value="TRACK EN MASTER">TRACK EN MASTER</option>
+                                <option value="TIRANDO">TIRANDO</option>
+                                <option value="AFINANDO">AFINANDO</option>
+                                <option value="¡SALIÓ!">¡SALIÓ!</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="descripcion-pizarra" class="form-label">Descripción breve</label>
+                            <input type="text" class="form-control input-glass" id="descripcion-pizarra" placeholder="Nota rápida del espacio de trabajo...">
+                        </div>
+
+                        <div class="col-12 d-flex justify-content-end gap-2">
+                            <button type="button" class="btn-piano-outline" id="btn-cancelar-pizarra">Cancelar</button>
+                            <button type="submit" class="btn-piano-accent" id="btn-guardar-pizarra">Agregar Pizarra</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Parte 6: Footer sencillo -->
+    <footer class="glass-footer">
+        <div class="container-fluid px-3 px-lg-4">
+            <div class="row align-items-center gy-2">
+                <div class="col-12 col-md-4 text-center text-md-start">
+                    <span class="creador-texto" >Creado por Andres Ordoñez</span>
+                </div>
+
+                <div class="col-12 col-md-4 text-center">
+                    <button type="button" class="btn-play-footer" id="btn-play-footer" aria-label="Reproducir o pausar repertorio">
+                        <i class="fa-solid fa-play" id="icono-play-footer"></i>
+                    </button>
+                    <small class="d-block pista-actual-label mt-1" id="pista-actual-texto">Sin pista activa</small>
+                </div>
+
+                <div class="col-12 col-md-4 text-center text-md-end d-none d-md-block">
+                    <small class="footer-note">Cantando desde lo profundo</small>
+                </div>
+            </div>
+        </div>
     </footer>
-    
-    <script src="/app.js"></script>
+
+    <!-- Audio oculto del repertorio -->
+    <audio id="audio-repertorio"></audio>
+
+    <!-- MODAL 1: MIS PIZARRAS -->
+    <div class="modal-backdrop-custom d-none" id="modal-mis-pizarras" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-pizarras">
+        <div class="glass-modal">
+            <div class="modal-top">
+                <h3 id="titulo-modal-pizarras">Mis Pizarras</h3>
+                <button type="button" class="btn-cerrar-modal" data-close-modal="modal-mis-pizarras" aria-label="Cerrar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="modal-cuerpo">
+                <div id="lista-modal-pizarras" class="d-flex flex-column gap-2"></div>
+
+                <!-- Mini formulario inline para agregar pizarra desde el modal -->
+                <div class="mt-3 pt-3 border-top border-light border-opacity-25">
+                    <button type="button" class="btn-piano w-100" id="btn-agregar-desde-modal">
+                        <i class="fa-solid fa-plus me-1"></i> Agregar otra pizarra
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: MI REPERTORIO -->
+    <div class="modal-backdrop-custom d-none" id="modal-mi-repertorio" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-repertorio">
+        <div class="glass-modal">
+            <div class="modal-top">
+                <h3 id="titulo-modal-repertorio">Mi Repertorio</h3>
+                <button type="button" class="btn-cerrar-modal" data-close-modal="modal-mi-repertorio" aria-label="Cerrar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="modal-cuerpo">
+                <ul class="list-unstyled d-flex flex-column gap-2 mb-3" id="lista-canciones"></ul>
+
+                <form id="form-nueva-cancion" class="row g-2">
+                    <div class="col-12 col-sm-6">
+                        <input type="text" class="form-control input-glass" id="titulo-cancion" placeholder="Nombre de la pieza instrumental" required>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <input type="url" class="form-control input-glass" id="url-cancion" placeholder="URL o ruta del audio (.mp3)" required>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn-piano-accent w-100">
+                            <i class="fa-solid fa-plus me-1"></i> Agregar canción al repertorio
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: LOGIN / REGISTRO -->
+    <div class="modal-backdrop-custom d-none" id="modal-login" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-login">
+        <div class="glass-modal modal-narrow">
+            <div class="modal-top">
+                <h3 id="titulo-modal-login">Iniciar Sesión</h3>
+                <button type="button" class="btn-cerrar-modal" data-close-modal="modal-login" aria-label="Cerrar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="modal-cuerpo">
+                <div class="d-flex gap-2 mb-3">
+                    <button type="button" class="btn-piano flex-fill" id="tab-ir-login">Entrar</button>
+                    <button type="button" class="btn-piano-outline flex-fill" id="tab-ir-registro">Registrarse</button>
+                </div>
+
+                <!-- Formulario Login -->
+                <form id="form-login" class="d-flex flex-column gap-3">
+                    <div>
+                        <label for="login-usuario" class="form-label">Nombre o correo</label>
+                        <input type="text" class="form-control input-glass" id="login-usuario" required>
+                    </div>
+                    <div>
+                        <label for="login-clave" class="form-label">Contraseña</label>
+                        <input type="password" class="form-control input-glass" id="login-clave" required>
+                    </div>
+                    <button type="submit" class="btn-piano-accent w-100">Ingresar</button>
+                </form>
+
+                <!-- Formulario Registro -->
+                <form id="form-registro" class="d-flex flex-column gap-3 d-none">
+                    <div>
+                        <label for="reg-nombre" class="form-label">Tu nombre (para "Solfeando con...")</label>
+                        <input type="text" class="form-control input-glass" id="reg-nombre" required>
+                    </div>
+                    <div>
+                        <label for="reg-correo" class="form-label">Correo</label>
+                        <input type="email" class="form-control input-glass" id="reg-correo" required>
+                    </div>
+                    <div>
+                        <label for="reg-clave" class="form-label">Contraseña</label>
+                        <input type="password" class="form-control input-glass" id="reg-clave" required>
+                    </div>
+                    <button type="submit" class="btn-piano w-100">Crear cuenta</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
 </body>
 </html>

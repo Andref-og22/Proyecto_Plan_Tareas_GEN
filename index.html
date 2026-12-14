@@ -3,13 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Planificador de Tareas</title>
+    <!-- Título de mi app de planificación para pianistas -->
+    <title>Solfeando | Planificador</title>
     <link rel="shortcut icon" href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQtvkLt-2GnP4yzX9qwkuj9V4x5sEAlNfPgugzZSbRUOA&s=10" type="image/x-icon">
 
-    <!-- Fuentes de respaldo (mientras cargas Banda Note y Vintage Notes en /fonts) -->
+    <!-- Tipografías limpias para UI y de respaldo para títulos -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Bootstrap 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
@@ -18,198 +19,251 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
-    <!-- Hoja de estilos propia -->
+    <!-- Mi hoja de estilos -->
     <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-    <!-- Video de fondo -->
-    <video autoplay muted loop playsinline class="video-bg">
-        <source src="video-fondo-one.mp4" type="video/mp4">
-    </video>
-    <div class="bg-tint"></div>
+<body class="tema-estudio">
+    <!-- Capa de ambiente de fondo (sin video de fondo para evitar aspecto antiguo) -->
+    <div class="bg-ambiente" aria-hidden="true"></div>
 
-    <!-- Franja lateral estática del piano -->
-    <aside class="piano-strip d-flex" aria-hidden="true">
-        <img src="img-piano-estatica.jpg" alt="Teclado de piano">
-    </aside>
+    <!-- PANTALLA / MODAL INICIAL: Obliga a iniciar sesión o registrarse al abrir el deploy -->
+    <section class="auth-gate d-none" id="pantalla-acceso" aria-label="Acceso a Solfeando">
+        <div class="glass-modal modal-narrow">
+            <div class="modal-top">
+                <div>
+                    <h2 id="titulo-acceso">Solfeando</h2>
+                    <small class="text-light opacity-75">Inicia sesión o regístrate para entrar a tu planificador</small>
+                </div>
+            </div>
 
-    <!-- NAVBAR -->
-    <header class="glass-nav sticky-top">
-        <div class="container-fluid px-3 px-lg-4">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-
-                <!-- Izquierda: Fecha y hora -->
-                <div class="nav-clock" id="fecha-hora-actual">
-                    <span id="texto-fecha">Vie, 4 dic 2026</span>
-                    <span class="clock-sep">|</span>
-                    <span id="texto-hora">22:44</span>
+            <div class="modal-cuerpo">
+                <div class="d-flex gap-2 mb-3">
+                    <button type="button" class="btn-piano flex-fill" id="gate-tab-login">Iniciar sesión</button>
+                    <button type="button" class="btn-piano-outline flex-fill" id="gate-tab-registro">Registrarse</button>
                 </div>
 
-                <!-- Mis Pizarras -->
-                <div class="nav-center">
-                    <button type="button" class="btn-piano" id="btn-mis-pizarras">
-                        <i class="fa-solid fa-table-columns me-1"></i> Mis Pizarras
-                    </button>
-                </div>
+                <div id="alerta-acceso" class="alert alert-danger py-2 px-3 d-none small" role="alert"></div>
 
-                <!-- Derecha: Mi Repertorio y Login / Sesión -->
-                <div class="d-flex align-items-center gap-2" id="nav-acciones-derecha">
-                    <button type="button" class="btn-piano-outline" id="btn-mi-repertorio">
-                        <i class="fa-solid fa-music me-1"></i> Mi Repertorio
-                    </button>
-
-                    <div id="auth-area">
-                        <button type="button" class="btn-piano-accent" id="btn-abrir-login">
-                            <i class="fa-regular fa-user me-1"></i> Login
-                        </button>
+                <!-- Formulario de inicio de sesión -->
+                <form id="gate-form-login" class="d-flex flex-column gap-3" novalidate>
+                    <div>
+                        <label for="gate-login-usuario" class="form-label">Nombre o correo</label>
+                        <input type="text" class="form-control input-glass" id="gate-login-usuario" placeholder="Ej. andres@correo.com" required>
                     </div>
-                </div>
+                    <div>
+                        <label for="gate-login-clave" class="form-label">Contraseña</label>
+                        <input type="password" class="form-control input-glass" id="gate-login-clave" placeholder="Tu contraseña" required>
+                    </div>
+                    <button type="submit" class="btn-piano-accent w-100">Entrar a Solfeando</button>
+                </form>
 
+                <!-- Formulario de registro -->
+                <form id="gate-form-registro" class="d-flex flex-column gap-3 d-none" novalidate>
+                    <div>
+                        <label for="gate-reg-nombre" class="form-label">Tu nombre (se verá como "Solfeando con...")</label>
+                        <input type="text" class="form-control input-glass" id="gate-reg-nombre" placeholder="Ej. Andrés" required>
+                    </div>
+                    <div>
+                        <label for="gate-reg-correo" class="form-label">Correo electrónico</label>
+                        <input type="email" class="form-control input-glass" id="gate-reg-correo" placeholder="Ej. andres@correo.com" required>
+                    </div>
+                    <div>
+                        <label for="gate-reg-clave" class="form-label">Contraseña</label>
+                        <input type="password" class="form-control input-glass" id="gate-reg-clave" placeholder="Mínimo 4 caracteres" required>
+                    </div>
+                    <button type="submit" class="btn-piano w-100">Crear cuenta y continuar</button>
+                </form>
             </div>
         </div>
-    </header>
+    </section>
 
-    <!-- CONTENIDO PRINCIPAL -->
-    <main class="main-workspace">
-        <div class="container-fluid px-3 px-lg-4">
+    <!-- APLICACIÓN PRINCIPAL (oculta hasta tener sesión activa) -->
+    <div id="app-principal" class="d-none">
+        <!-- NAVBAR SUPERIOR -->
+        <header class="glass-nav sticky-top">
+            <div class="container-fluid px-3 px-lg-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
 
-            <!-- Divs de ESTADOS (TO DO: Partitura del día | DOING: Tirando/Mixing | CHECKING: Afinando | DONE: ¡Salió! ¡Cuadrado!) -->
-            <section class="row g-3 g-lg-4" id="grid-tableros">
-                <div class="col-12 col-md-6">
-                    <div class="glass-panel tablero-box" data-estado="TO DO">
-                        <div class="tablero-header">
-                            <h2 class="titulo-tablero">Partitura del Día</h2>
-                            <span class="contador-pizarras" id="count-todo">0</span>
+                    <!-- Izquierda: Marca + Reloj -->
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="marca-solfeando" id="marca-usuario">Solfeando | Planificador</span>
+                        <div class="nav-clock" id="fecha-hora-actual">
+                            <span id="texto-fecha">Lun, 14 dic 2026</span>
+                            <span class="clock-sep">|</span>
+                            <span id="texto-hora">00:00:00</span>
                         </div>
-                        <div class="lista-pizarras-estado" id="lista-todo"></div>
                     </div>
-                </div>
 
-                <div class="col-12 col-md-6">
-                    <div class="glass-panel tablero-box" data-estado="DOING">
-                        <div class="tablero-header">
-                            <h2 class="titulo-tablero">Tirando | Mixing</h2>
-                            <span class="contador-pizarras" id="count-doing">0</span>
+                    <!-- Centro: Ir al inicio de pizarras -->
+                    <div class="nav-center">
+                        <button type="button" class="btn-piano" id="btn-mis-pizarras">
+                            <i class="fa-solid fa-table-columns me-1"></i> Mis Pizarras
+                        </button>
+                    </div>
+
+                    <!-- Derecha: Repertorio, selector de paleta y sesión -->
+                    <div class="d-flex flex-wrap align-items-center gap-2" id="nav-acciones-derecha">
+                        <button type="button" class="btn-piano-outline" id="btn-mi-repertorio">
+                            <i class="fa-solid fa-music me-1"></i> Mi Repertorio
+                        </button>
+
+                        <button type="button" class="btn-piano-outline" id="btn-cambiar-paleta" title="Cambiar gama de colores">
+                            <i class="fa-solid fa-palette me-1"></i> <span id="texto-paleta-actual">Estudio</span>
+                        </button>
+
+                        <div id="auth-area"></div>
+                    </div>
+
+                </div>
+            </div>
+        </header>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="main-workspace">
+            <div class="container-fluid px-3 px-lg-4">
+
+                <!-- VISTA 1: INICIO -> Solo título "Partitura del Día" y lista de pizarras creadas -->
+                <section id="vista-inicio">
+                    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
+                        <h1 class="titulo-principal m-0">Partitura del Día</h1>
+                        <span class="subtexto-ui" id="resumen-cantidad-pizarras">0 pizarras</span>
+                    </div>
+
+                    <div class="row g-3 g-lg-4" id="lista-pizarras-inicio"></div>
+                </section>
+
+                <!-- VISTA 2: TABLERO INTERNO DE UNA PIZARRA (los 4 estados aparecen aquí al abrir una pizarra) -->
+                <section id="vista-tablero-pizarra" class="d-none">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn-piano-outline" id="btn-volver-pizarras">
+                                <i class="fa-solid fa-arrow-left me-1"></i> Partitura del Día
+                            </button>
+                            <h1 class="titulo-principal m-0" id="titulo-pizarra-activa">Pizarra</h1>
                         </div>
-                        <div class="lista-pizarras-estado" id="lista-doing"></div>
+                        <small class="subtexto-ui" id="descripcion-pizarra-activa"></small>
                     </div>
-                </div>
 
-                <div class="col-12 col-md-6">
-                    <div class="glass-panel tablero-box" data-estado="CHECKING">
-                        <div class="tablero-header">
-                            <h2 class="titulo-tablero">Afinando</h2>
-                            <span class="contador-pizarras" id="count-checking">0</span>
+                    <!-- 4 estados musicales en español -->
+                    <div class="row g-3 g-lg-4" id="grid-estados-pizarra">
+                        <div class="col-12 col-md-6 col-xl-3">
+                            <div class="glass-panel tablero-box" data-estado="LEER">
+                                <div class="tablero-header">
+                                    <h2 class="titulo-tablero">Leer / Por Montar</h2>
+                                    <span class="contador-pizarras" id="count-leer">0</span>
+                                </div>
+                                <div class="lista-tareas-estado" id="lista-leer"></div>
+                                <button type="button" class="btn-piano-outline w-100 mt-2 btn-add-tarea" data-estado="LEER">
+                                    <i class="fa-solid fa-plus me-1"></i> Añadir tarea
+                                </button>
+                            </div>
                         </div>
-                        <div class="lista-pizarras-estado" id="lista-checking"></div>
-                    </div>
-                </div>
 
-                <div class="col-12 col-md-6">
-                    <div class="glass-panel tablero-box" data-estado="DONE">
-                        <div class="tablero-header">
-                            <h2 class="titulo-tablero">¡Salió! ¡Cuadrado!</h2>
-                            <span class="contador-pizarras" id="count-done">0</span>
+                        <div class="col-12 col-md-6 col-xl-3">
+                            <div class="glass-panel tablero-box" data-estado="ESTUDIAR">
+                                <div class="tablero-header">
+                                    <h2 class="titulo-tablero">Estudiar / Ensayando</h2>
+                                    <span class="contador-pizarras" id="count-estudiar">0</span>
+                                </div>
+                                <div class="lista-tareas-estado" id="lista-estudiar"></div>
+                                <button type="button" class="btn-piano-outline w-100 mt-2 btn-add-tarea" data-estado="ESTUDIAR">
+                                    <i class="fa-solid fa-plus me-1"></i> Añadir tarea
+                                </button>
+                            </div>
                         </div>
-                        <div class="lista-pizarras-estado" id="lista-done"></div>
-                    </div>
-                </div>
-            </section>
 
-            <!-- Parte 5: Botón mediano para crear pizarra -->
-            <section class="crear-pizarra-bar text-center my-4">
-                <button type="button" class="btn-crear-pizarra" id="btn-toggle-form-pizarra">
+                        <div class="col-12 col-md-6 col-xl-3">
+                            <div class="glass-panel tablero-box" data-estado="AFINAR">
+                                <div class="tablero-header">
+                                    <h2 class="titulo-tablero">Afinar / Puliendo</h2>
+                                    <span class="contador-pizarras" id="count-afinar">0</span>
+                                </div>
+                                <div class="lista-tareas-estado" id="lista-afinar"></div>
+                                <button type="button" class="btn-piano-outline w-100 mt-2 btn-add-tarea" data-estado="AFINAR">
+                                    <i class="fa-solid fa-plus me-1"></i> Añadir tarea
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-6 col-xl-3">
+                            <div class="glass-panel tablero-box" data-estado="LISTO">
+                                <div class="tablero-header">
+                                    <h2 class="titulo-tablero">Listo / ¡Cuadrado!</h2>
+                                    <span class="contador-pizarras" id="count-listo">0</span>
+                                </div>
+                                <div class="lista-tareas-estado" id="lista-listo"></div>
+                                <button type="button" class="btn-piano-outline w-100 mt-2 btn-add-tarea" data-estado="LISTO">
+                                    <i class="fa-solid fa-plus me-1"></i> Añadir tarea
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+
+        <!-- FOOTER FIJO: Botón "+ Crear Pizarra" anclado encima del piano interactivo con sonido -->
+        <footer class="fixed-piano-footer" aria-label="Barra inferior con botón crear pizarra y piano interactivo">
+            <div class="footer-acciones-barra">
+                <span class="creador-texto d-none d-md-inline">Creado por Andres Ordoñez</span>
+
+                <button type="button" class="btn-crear-pizarra" id="btn-abrir-crear-pizarra">
                     <i class="fa-solid fa-plus me-2"></i> Crear Pizarra
                 </button>
 
-                <!-- Formulario plegable (se habilita/envía y abre el modal Mis Pizarras) -->
-                <div class="glass-panel form-pizarra-wrap mt-3 mx-auto text-start d-none" id="contenedor-form-pizarra">
-                    <div id="alerta-pizarra" class="alert alert-danger py-2 px-3 d-none" role="alert">
-                        Completa el nombre y selecciona un estado inicial.
-                    </div>
-
-                    <form id="form-nueva-pizarra" class="row g-3" novalidate>
-                        <div class="col-12 col-md-6">
-                            <label for="nombre-pizarra" class="form-label">Nombre de la pizarra</label>
-                            <input type="text" class="form-control input-glass" id="nombre-pizarra" placeholder="Ej. Proyecto Boronvino" required>
-                        </div>
-
-                        <div class="col-12 col-md-6">
-                            <label for="estado-pizarra" class="form-label">Estado inicial</label>
-                            <select class="form-select input-glass" id="estado-pizarra" required>
-                                <option value="" selected disabled>Elige un estado</option>
-                                <option value="TRACK EN MASTER">TRACK EN MASTER</option>
-                                <option value="TIRANDO">TIRANDO</option>
-                                <option value="AFINANDO">AFINANDO</option>
-                                <option value="¡SALIÓ!">¡SALIÓ!</option>
-                            </select>
-                        </div>
-
-                        <div class="col-12">
-                            <label for="descripcion-pizarra" class="form-label">Descripción breve</label>
-                            <input type="text" class="form-control input-glass" id="descripcion-pizarra" placeholder="Nota rápida del espacio de trabajo...">
-                        </div>
-
-                        <div class="col-12 d-flex justify-content-end gap-2">
-                            <button type="button" class="btn-piano-outline" id="btn-cancelar-pizarra">Cancelar</button>
-                            <button type="submit" class="btn-piano-accent" id="btn-guardar-pizarra">Agregar Pizarra</button>
-                        </div>
-                    </form>
-                </div>
-            </section>
-
-        </div>
-    </main>
-
-    <!-- Parte 6: Footer sencillo -->
-    <footer class="glass-footer">
-        <div class="container-fluid px-3 px-lg-4">
-            <div class="row align-items-center gy-2">
-                <div class="col-12 col-md-4 text-center text-md-start">
-                    <span class="creador-texto" >Creado por Andres Ordoñez</span>
-                </div>
-
-                <div class="col-12 col-md-4 text-center">
+                <div class="d-flex align-items-center gap-2">
                     <button type="button" class="btn-play-footer" id="btn-play-footer" aria-label="Reproducir o pausar repertorio">
                         <i class="fa-solid fa-play" id="icono-play-footer"></i>
                     </button>
-                    <small class="d-block pista-actual-label mt-1" id="pista-actual-texto">Sin pista activa</small>
-                </div>
-
-                <div class="col-12 col-md-4 text-center text-md-end d-none d-md-block">
-                    <small class="footer-note">Cantando desde lo profundo</small>
+                    <small class="pista-actual-label d-none d-sm-inline" id="pista-actual-texto">Sin pista activa</small>
                 </div>
             </div>
-        </div>
-    </footer>
 
-    <!-- Audio oculto del repertorio -->
+            <!-- Piano interactivo generado por JS (suena al tocar o hacer clic) -->
+            <div class="piano-interactivo-wrap">
+                <div class="piano-teclado" id="piano-teclado" role="group" aria-label="Teclado de piano interactivo"></div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Audio oculto de Mi Repertorio -->
     <audio id="audio-repertorio"></audio>
 
-    <!-- MODAL 1: MIS PIZARRAS -->
-    <div class="modal-backdrop-custom d-none" id="modal-mis-pizarras" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-pizarras">
-        <div class="glass-modal">
+    <!-- MODAL: CREAR NUEVA PIZARRA -->
+    <div class="modal-backdrop-custom d-none" id="modal-crear-pizarra" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-crear-pizarra">
+        <div class="glass-modal modal-narrow">
             <div class="modal-top">
-                <h3 id="titulo-modal-pizarras">Mis Pizarras</h3>
-                <button type="button" class="btn-cerrar-modal" data-close-modal="modal-mis-pizarras" aria-label="Cerrar">
+                <h3 id="titulo-modal-crear-pizarra">Nueva Pizarra</h3>
+                <button type="button" class="btn-cerrar-modal" data-close-modal="modal-crear-pizarra" aria-label="Cerrar">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
             <div class="modal-cuerpo">
-                <div id="lista-modal-pizarras" class="d-flex flex-column gap-2"></div>
-
-                <!-- Mini formulario inline para agregar pizarra desde el modal -->
-                <div class="mt-3 pt-3 border-top border-light border-opacity-25">
-                    <button type="button" class="btn-piano w-100" id="btn-agregar-desde-modal">
-                        <i class="fa-solid fa-plus me-1"></i> Agregar otra pizarra
-                    </button>
+                <div id="alerta-pizarra" class="alert alert-danger py-2 px-3 d-none small" role="alert">
+                    Escribe un nombre para la pizarra.
                 </div>
+
+                <form id="form-nueva-pizarra" class="d-flex flex-column gap-3" novalidate>
+                    <div>
+                        <label for="nombre-pizarra" class="form-label">Nombre de la pizarra / pieza</label>
+                        <input type="text" class="form-control input-glass" id="nombre-pizarra" placeholder="Ej. Chopin - Nocturno Op. 9 No. 2" required>
+                    </div>
+                    <div>
+                        <label for="descripcion-pizarra" class="form-label">Nota breve (opcional)</label>
+                        <input type="text" class="form-control input-glass" id="descripcion-pizarra" placeholder="Ej. Trabajar compases 1 al 16 con metrónomo">
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 mt-1">
+                        <button type="button" class="btn-piano-outline" data-close-modal="modal-crear-pizarra">Cancelar</button>
+                        <button type="submit" class="btn-piano-accent">Crear y abrir pizarra</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
 
-    <!-- MODAL 2: MI REPERTORIO -->
+    <!-- MODAL: MI REPERTORIO -->
     <div class="modal-backdrop-custom d-none" id="modal-mi-repertorio" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-repertorio">
         <div class="glass-modal">
             <div class="modal-top">
@@ -227,7 +281,7 @@
                         <input type="text" class="form-control input-glass" id="titulo-cancion" placeholder="Nombre de la pieza instrumental" required>
                     </div>
                     <div class="col-12 col-sm-6">
-                        <input type="url" class="form-control input-glass" id="url-cancion" placeholder="URL o ruta del audio (.mp3)" required>
+                        <input type="url" class="form-control input-glass" id="url-cancion" placeholder="URL del audio (.mp3)" required>
                     </div>
                     <div class="col-12">
                         <button type="submit" class="btn-piano-accent w-100">
@@ -239,51 +293,25 @@
         </div>
     </div>
 
-    <!-- MODAL 3: LOGIN / REGISTRO -->
-    <div class="modal-backdrop-custom d-none" id="modal-login" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-login">
+    <!-- MODAL: CAMBIAR DE CUENTA / PERFIL -->
+    <div class="modal-backdrop-custom d-none" id="modal-cuenta" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-cuenta">
         <div class="glass-modal modal-narrow">
             <div class="modal-top">
-                <h3 id="titulo-modal-login">Iniciar Sesión</h3>
-                <button type="button" class="btn-cerrar-modal" data-close-modal="modal-login" aria-label="Cerrar">
+                <h3 id="titulo-modal-cuenta">Sesión activa</h3>
+                <button type="button" class="btn-cerrar-modal" data-close-modal="modal-cuenta" aria-label="Cerrar">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-
             <div class="modal-cuerpo">
-                <div class="d-flex gap-2 mb-3">
-                    <button type="button" class="btn-piano flex-fill" id="tab-ir-login">Entrar</button>
-                    <button type="button" class="btn-piano-outline flex-fill" id="tab-ir-registro">Registrarse</button>
+                <p class="mb-3" id="detalle-sesion-activa"></p>
+                <div class="d-flex flex-column gap-2">
+                    <button type="button" class="btn-piano-outline w-100" id="btn-cambiar-cuenta">
+                        <i class="fa-solid fa-user-plus me-1"></i> Cambiar de cuenta o registrar otra
+                    </button>
+                    <button type="button" class="btn-piano-accent w-100" id="btn-cerrar-sesion">
+                        <i class="fa-solid fa-right-from-bracket me-1"></i> Cerrar sesión
+                    </button>
                 </div>
-
-                <!-- Formulario Login -->
-                <form id="form-login" class="d-flex flex-column gap-3">
-                    <div>
-                        <label for="login-usuario" class="form-label">Nombre o correo</label>
-                        <input type="text" class="form-control input-glass" id="login-usuario" required>
-                    </div>
-                    <div>
-                        <label for="login-clave" class="form-label">Contraseña</label>
-                        <input type="password" class="form-control input-glass" id="login-clave" required>
-                    </div>
-                    <button type="submit" class="btn-piano-accent w-100">Ingresar</button>
-                </form>
-
-                <!-- Formulario Registro -->
-                <form id="form-registro" class="d-flex flex-column gap-3 d-none">
-                    <div>
-                        <label for="reg-nombre" class="form-label">Tu nombre (para "Solfeando con...")</label>
-                        <input type="text" class="form-control input-glass" id="reg-nombre" required>
-                    </div>
-                    <div>
-                        <label for="reg-correo" class="form-label">Correo</label>
-                        <input type="email" class="form-control input-glass" id="reg-correo" required>
-                    </div>
-                    <div>
-                        <label for="reg-clave" class="form-label">Contraseña</label>
-                        <input type="password" class="form-control input-glass" id="reg-clave" required>
-                    </div>
-                    <button type="submit" class="btn-piano w-100">Crear cuenta</button>
-                </form>
             </div>
         </div>
     </div>

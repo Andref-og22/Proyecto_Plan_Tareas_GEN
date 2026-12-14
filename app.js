@@ -1,77 +1,115 @@
-const STORAGE_KEY = 'solfeando_planner_v1';
-const ESTADOS_VALIDOS = ['TRACK EN MASTER', 'TIRANDO', 'AFINANDO', '¡SALIÓ!'];
+const STORAGE_KEY = 'solfeando_planner_v2';
 
-const ESTADO_A_ID = {
-    'TRACK EN MASTER': 'todo',
-    'TIRANDO': 'doing',
-    'AFINANDO': 'checking',
-    '¡SALIÓ!': 'done'
+// Los 4 estados musicales que aparecen solo dentro de cada pizarra
+const ESTADOS_PIZARRA = ['LEER', 'ESTUDIAR', 'AFINAR', 'LISTO'];
+const ESTADO_A_SUFIJO = {
+    LEER: 'leer',
+    ESTUDIAR: 'estudiar',
+    AFINAR: 'afinar',
+    LISTO: 'listo'
 };
 
-const ESTADO_A_COLOR = {
-    'TRACK EN MASTER': 'var(--estado-todo)',
-    'TIRANDO': 'var(--estado-doing)',
-    'AFINANDO': 'var(--estado-checking)',
-    '¡SALIÓ!': 'var(--estado-done)'
-};
+// Notas de 2 octavas (C4 a B5) para que el piano suene con Web Audio API
+const NOTAS_PIANO = [
+    { nota: 'C4', freq: 261.63, negra: false, teclaFisica: 'a' },
+    { nota: 'C#4', freq: 277.18, negra: true, teclaFisica: 'w' },
+    { nota: 'D4', freq: 293.66, negra: false, teclaFisica: 's' },
+    { nota: 'D#4', freq: 311.13, negra: true, teclaFisica: 'e' },
+    { nota: 'E4', freq: 329.63, negra: false, teclaFisica: 'd' },
+    { nota: 'F4', freq: 349.23, negra: false, teclaFisica: 'f' },
+    { nota: 'F#4', freq: 369.99, negra: true, teclaFisica: 't' },
+    { nota: 'G4', freq: 392.00, negra: false, teclaFisica: 'g' },
+    { nota: 'G#4', freq: 415.30, negra: true, teclaFisica: 'y' },
+    { nota: 'A4', freq: 440.00, negra: false, teclaFisica: 'h' },
+    { nota: 'A#4', freq: 466.16, negra: true, teclaFisica: 'u' },
+    { nota: 'B4', freq: 493.88, negra: false, teclaFisica: 'j' },
+    { nota: 'C5', freq: 523.25, negra: false, teclaFisica: 'k' },
+    { nota: 'C#5', freq: 554.37, negra: true, teclaFisica: 'o' },
+    { nota: 'D5', freq: 587.33, negra: false, teclaFisica: 'l' }
+];
 
 const estadoInicial = {
-    creador: 'Tu Nombre',
+    usuarios: [],
     sesion: {
         activa: false,
-        nombre: ''
+        nombre: '',
+        correo: ''
     },
-    pizarras: [
-        {
-            id: 'pizarra-1',
-            nombre: 'Proyecto Boronvino',
-            descripcion: 'Avances de vistas y estilos',
-            estado: 'DOING',
-            tareas: []
-        },
-        {
-            id: 'pizarra-2',
-            nombre: 'Práctica de Solfeo y Armonía',
-            descripcion: 'Lectura rítmica y escalas',
-            estado: 'TO DO',
-            tareas: []
-        }
-    ],
-    repertorio: {
-        indiceActual: 0,
-        canciones: [
-            {
-                id: 'cancion-1',
-                titulo: 'Preludio en Do - Estudio Instrumental',
-                url: 'https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112191.mp3'
-            }
-        ]
-    }
+    // Datos aislados por correo de usuario
+    datosPorUsuario: {}
 };
+
+function datosPorDefectoUsuario() {
+    return {
+        paleta: 'estudio', // 'estudio' o 'favicon'
+        pizarraActivaId: null,
+        pizarras: [
+            {
+                id: 'pizarra-1',
+                nombre: 'Chopin - Nocturno Op. 9 No. 2',
+                descripcion: 'Fraseo y pedal suave',
+                creadaEn: 'Hoy',
+                tareas: [
+                    { id: 't-1', titulo: 'Lectura manos separadas compases 1-12', estado: 'LEER' },
+                    { id: 't-2', titulo: 'Practicar arpegio mano izquierda a 60 bpm', estado: 'ESTUDIAR' }
+                ]
+            },
+            {
+                id: 'pizarra-2',
+                nombre: 'Bach - Invención No. 4 en Re menor',
+                descripcion: 'Claridad en las dos voces',
+                creadaEn: 'Ayer',
+                tareas: [
+                    { id: 't-3', titulo: 'Revisar articulación en pasaje central', estado: 'AFINAR' }
+                ]
+            }
+        ],
+        repertorio: {
+            indiceActual: 0,
+            canciones: [
+                {
+                    id: 'cancion-1',
+                    titulo: 'Preludio en Do - Estudio Instrumental',
+                    url: 'https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112191.mp3'
+                }
+            ]
+        }
+    };
+}
 
 // ==========================================
 // 1. PERSISTENCIA EN LOCALSTORAGE
 // ==========================================
 function obtenerEstado() {
     try {
-        const guardado = localStorage.getItem(STORAGE_KEY);
-        if (!guardado) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(estadoInicial));
-            return structuredClone(estadoInicial);
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+            const copia = structuredClone(estadoInicial);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(copia));
+            return copia;
         }
-        return JSON.parse(guardado);
-    } catch (error) {
-        console.error('Error leyendo localStorage:', error);
+        return JSON.parse(raw);
+    } catch (err) {
+        console.error('Error al leer LocalStorage:', err);
         return structuredClone(estadoInicial);
     }
 }
 
-function guardarEstado(nuevoEstado) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevoEstado));
-    renderizarTodo();
+function guardarEstado(estado) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+    renderizarApp();
 }
 
-function escapaHTML(texto = '') {
+function obtenerDatosUsuarioActual(estado) {
+    const correo = estado.sesion?.correo;
+    if (!correo) return null;
+    if (!estado.datosPorUsuario[correo]) {
+        estado.datosPorUsuario[correo] = datosPorDefectoUsuario();
+    }
+    return estado.datosPorUsuario[correo];
+}
+
+function escaparHTML(texto = '') {
     return String(texto)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -81,13 +119,12 @@ function escapaHTML(texto = '') {
 }
 
 // ==========================================
-// 2. RELOJ Y FECHA EN EL NAVBAR
+// 2. RELOJ Y FECHA
 // ==========================================
 function actualizarReloj() {
     const ahora = new Date();
     const elFecha = document.getElementById('texto-fecha');
     const elHora = document.getElementById('texto-hora');
-
     if (elFecha) {
         elFecha.textContent = ahora.toLocaleDateString('es-ES', {
             weekday: 'short',
@@ -96,7 +133,6 @@ function actualizarReloj() {
             year: 'numeric'
         });
     }
-
     if (elHora) {
         elHora.textContent = ahora.toLocaleTimeString('es-ES', {
             hour: '2-digit',
@@ -107,456 +143,583 @@ function actualizarReloj() {
 }
 
 // ==========================================
-// 3. MODALES Y SESIÓN ("SOLFEANDO CON...")
+// 3. ACCESO INICIAL: LOGIN / REGISTRO
 // ==========================================
-function abrirModal(idModal) {
-    const modal = document.getElementById(idModal);
-    if (modal) modal.classList.remove('d-none');
+function mostrarAlertaAcceso(mensaje) {
+    const alerta = document.getElementById('alerta-acceso');
+    if (!alerta) return;
+    alerta.textContent = mensaje;
+    alerta.classList.remove('d-none');
 }
 
-function cerrarModal(idModal) {
-    const modal = document.getElementById(idModal);
-    if (modal) modal.classList.add('d-none');
+function ocultarAlertaAcceso() {
+    const alerta = document.getElementById('alerta-acceso');
+    if (alerta) alerta.classList.add('d-none');
 }
 
-function renderizarSesion() {
+function configurarAcceso() {
+    const tabLogin = document.getElementById('gate-tab-login');
+    const tabRegistro = document.getElementById('gate-tab-registro');
+    const formLogin = document.getElementById('gate-form-login');
+    const formRegistro = document.getElementById('gate-form-registro');
+
+    tabLogin?.addEventListener('click', () => {
+        ocultarAlertaAcceso();
+        formLogin.classList.remove('d-none');
+        formRegistro.classList.add('d-none');
+        tabLogin.className = 'btn-piano flex-fill';
+        tabRegistro.className = 'btn-piano-outline flex-fill';
+    });
+
+    tabRegistro?.addEventListener('click', () => {
+        ocultarAlertaAcceso();
+        formRegistro.classList.remove('d-none');
+        formLogin.classList.add('d-none');
+        tabRegistro.className = 'btn-piano flex-fill';
+        tabLogin.className = 'btn-piano-outline flex-fill';
+    });
+
+    formRegistro?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        ocultarAlertaAcceso();
+        const nombre = document.getElementById('gate-reg-nombre').value.trim();
+        const correo = document.getElementById('gate-reg-correo').value.trim().toLowerCase();
+        const clave = document.getElementById('gate-reg-clave').value;
+
+        if (!nombre || !correo || clave.length < 4) {
+            mostrarAlertaAcceso('Completa tu nombre, correo y una contraseña de al menos 4 caracteres.');
+            return;
+        }
+
+        const estado = obtenerEstado();
+        const existe = estado.usuarios.some(u => u.correo === correo);
+        if (existe) {
+            mostrarAlertaAcceso('Ese correo ya está registrado. Inicia sesión.');
+            return;
+        }
+
+        estado.usuarios.push({ nombre, correo, clave });
+        estado.sesion = { activa: true, nombre, correo };
+        obtenerDatosUsuarioActual(estado);
+        formRegistro.reset();
+        guardarEstado(estado);
+    });
+
+    formLogin?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        ocultarAlertaAcceso();
+        const usuarioInput = document.getElementById('gate-login-usuario').value.trim().toLowerCase();
+        const clave = document.getElementById('gate-login-clave').value;
+
+        const estado = obtenerEstado();
+        const encontrado = estado.usuarios.find(
+            u => (u.correo === usuarioInput || u.nombre.toLowerCase() === usuarioInput) && u.clave === clave
+        );
+
+        if (!encontrado) {
+            mostrarAlertaAcceso('Usuario/correo o contraseña incorrectos. Si es tu primera vez, regístrate.');
+            return;
+        }
+
+        estado.sesion = { activa: true, nombre: encontrado.nombre, correo: encontrado.correo };
+        obtenerDatosUsuarioActual(estado);
+        formLogin.reset();
+        guardarEstado(estado);
+    });
+}
+
+// ==========================================
+// 4. PIZARRASS (INICIO "PARTITURA DEL DÍA") Y TABLERO DE 4 ESTADOS
+// ==========================================
+function abrirPizarra(idPizarra) {
     const estado = obtenerEstado();
-    const authArea = document.getElementById('auth-area');
-    if (!authArea) return;
-
-    if (estado.sesion.activa && estado.sesion.nombre) {
-        authArea.innerHTML = `
-            <div class="d-flex align-items-center gap-2">
-                <span class="badge bg-transparent border border-info text-light px-2 py-2" style="border-radius: 4px; font-size: 0.9rem;">
-                    Solfeando con ${escapaHTML(estado.sesion.nombre)}
-                </span>
-                <button type="button" class="btn-piano-outline" id="btn-cerrar-sesion" title="Cerrar sesión">
-                    <i class="fa-solid fa-right-from-bracket"></i>
-                </button>
-            </div>
-        `;
-
-        document.getElementById('btn-cerrar-sesion').addEventListener('click', () => {
-            const confirmar = window.confirm('¿Deseas cerrar tu sesión actual?');
-            if (!confirmar) return;
-
-            const actual = obtenerEstado();
-            actual.sesion.activa = false;
-            actual.sesion.nombre = '';
-            guardarEstado(actual);
-        });
-    } else {
-        authArea.innerHTML = `
-            <button type="button" class="btn-piano-accent" id="btn-abrir-login">
-                <i class="fa-regular fa-user me-1"></i> Login
-            </button>
-        `;
-
-        document.getElementById('btn-abrir-login').addEventListener('click', () => {
-            abrirModal('modal-login');
-        });
-    }
-}
-
-// ==========================================
-// 4. CRUD DE PIZARRAS Y TABLEROS (2x2)
-// ==========================================
-function abrirPizarraEnPestana(idPizarra) {
-    window.open(`board.html?id=${encodeURIComponent(idPizarra)}`, '_blank');
-}
-
-function trasladarPizarra(idPizarra, nuevoEstado) {
-    if (!ESTADOS_VALIDOS.includes(nuevoEstado)) return;
-
-    const estado = obtenerEstado();
-    const pizarra = estado.pizarras.find(p => p.id === idPizarra);
-    if (!pizarra || pizarra.estado === nuevoEstado) return;
-
-    const confirmar = window.confirm(`¿Estás seguro de trasladar esta pizarra al estado ${nuevoEstado}?`);
-    if (!confirmar) {
-        renderizarTodo(); // Restaura el valor del <select> si cancela
-        return;
-    }
-
-    pizarra.estado = nuevoEstado;
+    const datos = obtenerDatosUsuarioActual(estado);
+    if (!datos) return;
+    datos.pizarraActivaId = idPizarra;
     guardarEstado(estado);
 }
 
-function editarPizarra(idPizarra) {
+function volverAInicioPizarras() {
     const estado = obtenerEstado();
-    const pizarra = estado.pizarras.find(p => p.id === idPizarra);
-    if (!pizarra) return;
-
-    const nuevoNombre = window.prompt('Nuevo nombre de la pizarra:', pizarra.nombre);
-    if (nuevoNombre === null) return;
-
-    const nombreLimpio = nuevoNombre.trim();
-    if (!nombreLimpio) {
-        window.alert('El nombre de la pizarra no puede quedar vacío.');
-        return;
-    }
-
-    const nuevaDescripcion = window.prompt('Descripción de la pizarra:', pizarra.descripcion || '');
-    if (nuevaDescripcion === null) return;
-
-    pizarra.nombre = nombreLimpio;
-    pizarra.descripcion = nuevaDescripcion.trim();
+    const datos = obtenerDatosUsuarioActual(estado);
+    if (!datos) return;
+    datos.pizarraActivaId = null;
     guardarEstado(estado);
 }
 
 function eliminarPizarra(idPizarra) {
     const estado = obtenerEstado();
-    const pizarra = estado.pizarras.find(p => p.id === idPizarra);
+    const datos = obtenerDatosUsuarioActual(estado);
+    if (!datos) return;
+
+    const pizarra = datos.pizarras.find(p => p.id === idPizarra);
     if (!pizarra) return;
 
-    const confirmar = window.confirm(`¿Estás seguro de eliminar la pizarra "${pizarra.nombre}"? Esta acción no se puede deshacer.`);
-    if (!confirmar) return;
+    if (!window.confirm(`¿Eliminar la pizarra "${pizarra.nombre}"?`)) return;
 
-    estado.pizarras = estado.pizarras.filter(p => p.id !== idPizarra);
+    datos.pizarras = datos.pizarras.filter(p => p.id !== idPizarra);
+    if (datos.pizarraActivaId === idPizarra) {
+        datos.pizarraActivaId = null;
+    }
     guardarEstado(estado);
 }
 
-function renderizarTableros() {
+function agregarTarea(estadoColumna) {
+    const titulo = window.prompt('Escribe la tarea, partitura o pasaje a practicar:');
+    if (!titulo || !titulo.trim()) return;
+
     const estado = obtenerEstado();
+    const datos = obtenerDatosUsuarioActual(estado);
+    const pizarra = datos?.pizarras.find(p => p.id === datos.pizarraActivaId);
+    if (!pizarra) return;
 
-    ESTADOS_VALIDOS.forEach(estadoNombre => {
-        const sufijo = ESTADO_A_ID[estadoNombre];
-        const contenedor = document.getElementById(`lista-${sufijo}`);
-        const contador = document.getElementById(`count-${sufijo}`);
-        if (!contenedor || !contador) return;
+    pizarra.tareas.push({
+        id: `tarea-${Date.now()}`,
+        titulo: titulo.trim(),
+        estado: estadoColumna
+    });
+    guardarEstado(estado);
+}
 
-        const filtradas = estado.pizarras.filter(p => p.estado === estadoNombre);
-        contador.textContent = filtradas.length;
+function moverTarea(idTarea, nuevoEstado) {
+    if (!ESTADOS_PIZARRA.includes(nuevoEstado)) return;
+    const estado = obtenerEstado();
+    const datos = obtenerDatosUsuarioActual(estado);
+    const pizarra = datos?.pizarras.find(p => p.id === datos.pizarraActivaId);
+    const tarea = pizarra?.tareas.find(t => t.id === idTarea);
+    if (!tarea) return;
 
-        if (filtradas.length === 0) {
-            contenedor.innerHTML = `<div class="text-light opacity-75 small py-2">Sin pizarras en ${estadoNombre}</div>`;
+    tarea.estado = nuevoEstado;
+    guardarEstado(estado);
+}
+
+function editarTarea(idTarea) {
+    const estado = obtenerEstado();
+    const datos = obtenerDatosUsuarioActual(estado);
+    const pizarra = datos?.pizarras.find(p => p.id === datos.pizarraActivaId);
+    const tarea = pizarra?.tareas.find(t => t.id === idTarea);
+    if (!tarea) return;
+
+    const nuevoTexto = window.prompt('Editar tarea:', tarea.titulo);
+    if (nuevoTexto === null || !nuevoTexto.trim()) return;
+
+    tarea.titulo = nuevoTexto.trim();
+    guardarEstado(estado);
+}
+
+function eliminarTarea(idTarea) {
+    const estado = obtenerEstado();
+    const datos = obtenerDatosUsuarioActual(estado);
+    const pizarra = datos?.pizarras.find(p => p.id === datos.pizarraActivaId);
+    if (!pizarra) return;
+
+    pizarra.tareas = pizarra.tareas.filter(t => t.id !== idTarea);
+    guardarEstado(estado);
+}
+
+function renderizarInicioPizarras(datos) {
+    const listaEl = document.getElementById('lista-pizarras-inicio');
+    const resumenEl = document.getElementById('resumen-cantidad-pizarras');
+    if (!listaEl || !resumenEl) return;
+
+    resumenEl.textContent = `${datos.pizarras.length} ${datos.pizarras.length === 1 ? 'pizarra' : 'pizarras'}`;
+
+    if (datos.pizarras.length === 0) {
+        listaEl.innerHTML = `
+            <div class="col-12">
+                <div class="glass-panel p-4 text-center subtexto-ui">
+                    Aún no tienes pizarras creadas. Pulsa "+ Crear Pizarra" abajo para empezar.
+                </div>
+            </div>
+        `;
+        return;
+    }
+
+    // Solo muestro las pizarras creadas (sin estados Kanban ni contadores por estado en el inicio)
+    listaEl.innerHTML = datos.pizarras.map(pizarra => `
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="pizarra-card-inicio">
+                <button type="button" class="pizarra-abrir-btn" data-abrir-pizarra="${escaparHTML(pizarra.id)}">
+                    <div class="pizarra-card-titulo text-truncate">${escaparHTML(pizarra.nombre)}</div>
+                    <div class="pizarra-card-meta text-truncate">
+                        ${escaparHTML(pizarra.descripcion || 'Sin nota')} · ${escaparHTML(pizarra.creadaEn || 'Reciente')}
+                    </div>
+                </button>
+                <button type="button" class="btn-piano-outline" data-eliminar-pizarra="${escaparHTML(pizarra.id)}" title="Eliminar pizarra" aria-label="Eliminar pizarra">
+                    <i class="fa-regular fa-trash-can"></i>
+                </button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderizarTableroPizarra(datos) {
+    const pizarra = datos.pizarras.find(p => p.id === datos.pizarraActivaId);
+    if (!pizarra) return;
+
+    document.getElementById('titulo-pizarra-activa').textContent = pizarra.nombre;
+    document.getElementById('descripcion-pizarra-activa').textContent = pizarra.descripcion || '';
+
+    ESTADOS_PIZARRA.forEach(codEstado => {
+        const sufijo = ESTADO_A_SUFIJO[codEstado];
+        const listaCol = document.getElementById(`lista-${sufijo}`);
+        const countCol = document.getElementById(`count-${sufijo}`);
+        if (!listaCol || !countCol) return;
+
+        const tareasCol = (pizarra.tareas || []).filter(t => t.estado === codEstado);
+        countCol.textContent = tareasCol.length;
+
+        if (tareasCol.length === 0) {
+            listaCol.innerHTML = `<div class="subtexto-ui small py-2">Sin elementos en este estado.</div>`;
             return;
         }
 
-        contenedor.innerHTML = filtradas.map(pizarra => {
-            const opcionesEstado = ESTADOS_VALIDOS.map(est =>
-                `<option value="${est}" ${est === pizarra.estado ? 'selected' : ''}>${est}</option>`
+        listaCol.innerHTML = tareasCol.map(tarea => {
+            const opciones = ESTADOS_PIZARRA.map(est =>
+                `<option value="${est}" ${est === tarea.estado ? 'selected' : ''}>Mover a: ${est}</option>`
             ).join('');
 
             return `
-                <div class="pizarra-item" data-estado="${escapaHTML(pizarra.estado)}">
-                    <a class="pizarra-nombre-link text-truncate" data-abrir-pizarra="${escapaHTML(pizarra.id)}" title="Abrir espacio de trabajo">
-                        ${escapaHTML(pizarra.nombre)}
-                    </a>
-                    <select class="form-select form-select-sm input-glass select-mover-estado" data-pizarra-id="${escapaHTML(pizarra.id)}" style="width: auto; max-width: 125px;">
-                        ${opcionesEstado}
-                    </select>
+                <div class="tarea-item" draggable="true" data-tarea-id="${escaparHTML(tarea.id)}">
+                    <div class="tarea-titulo">${escaparHTML(tarea.titulo)}</div>
+                    <div class="d-flex align-items-center justify-content-between gap-1">
+                        <select class="form-select form-select-sm input-glass select-mover-tarea" data-tarea-id="${escaparHTML(tarea.id)}">
+                            ${opciones}
+                        </select>
+                        <button type="button" class="btn-piano-outline btn-sm btn-editar-tarea" data-tarea-id="${escaparHTML(tarea.id)}" title="Editar">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button type="button" class="btn-piano-outline btn-sm btn-borrar-tarea" data-tarea-id="${escaparHTML(tarea.id)}" title="Eliminar">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
                 </div>
             `;
         }).join('');
     });
-
-    // Eventos para abrir pizarra en nueva pestaña
-    document.querySelectorAll('[data-abrir-pizarra]').forEach(enlace => {
-        enlace.addEventListener('click', (e) => {
-            e.preventDefault();
-            abrirPizarraEnPestana(enlace.dataset.abrirPizarra);
-        });
-    });
-
-    // Eventos para traslado entre tableros con alerta
-    document.querySelectorAll('.select-mover-estado').forEach(select => {
-        select.addEventListener('change', (e) => {
-            trasladarPizarra(e.target.dataset.pizarraId, e.target.value);
-        });
-    });
-}
-
-function renderizarModalPizarras() {
-    const estado = obtenerEstado();
-    const listaModal = document.getElementById('lista-modal-pizarras');
-    if (!listaModal) return;
-
-    if (estado.pizarras.length === 0) {
-        listaModal.innerHTML = `<p class="text-light opacity-75 mb-0">Aún no tienes pizarras creadas.</p>`;
-        return;
-    }
-
-    listaModal.innerHTML = estado.pizarras.map(pizarra => {
-        const colorEstado = ESTADO_A_COLOR[pizarra.estado] || 'var(--color-light)';
-        return `
-            <div class="d-flex align-items-center justify-content-between gap-2 p-2 rounded" style="background: rgba(13, 40, 160, 0.52); border: 1px solid rgba(206, 242, 243, 0.22);">
-                <div class="d-flex align-items-center gap-2 overflow-hidden">
-                    <span title="Estado: ${escapaHTML(pizarra.estado)}" style="width: 12px; height: 28px; border-radius: 2px; flex-shrink: 0; background-color: ${colorEstado};"></span>
-                    <div class="overflow-hidden">
-                        <a href="#" class="pizarra-nombre-link d-block text-truncate" data-abrir-pizarra="${escapaHTML(pizarra.id)}">
-                            ${escapaHTML(pizarra.nombre)}
-                        </a>
-                        <small class="text-light opacity-75">${escapaHTML(pizarra.estado)}</small>
-                    </div>
-                </div>
-
-                <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                    <button type="button" class="btn-piano-outline btn-sm py-1 px-2" data-editar-pizarra="${escapaHTML(pizarra.id)}" title="Editar">
-                        <i class="fa-solid fa-pen"></i>
-                    </button>
-                    <button type="button" class="btn-piano-outline btn-sm py-1 px-2" data-eliminar-pizarra="${escapaHTML(pizarra.id)}" title="Eliminar">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
-                </div>
-            </div>
-        `;
-    }).join('');
-
-    listaModal.querySelectorAll('[data-abrir-pizarra]').forEach(el => {
-        el.addEventListener('click', (e) => {
-            e.preventDefault();
-            abrirPizarraEnPestana(el.dataset.abrirPizarra);
-        });
-    });
-
-    listaModal.querySelectorAll('[data-editar-pizarra]').forEach(btn => {
-        btn.addEventListener('click', () => editarPizarra(btn.dataset.editarPizarra));
-    });
-
-    listaModal.querySelectorAll('[data-eliminar-pizarra]').forEach(btn => {
-        btn.addEventListener('click', () => eliminarPizarra(btn.dataset.eliminarPizarra));
-    });
 }
 
 // ==========================================
-// 5. REPERTORIO Y REPRODUCTOR DEL FOOTER
+// 5. PIANO INTERACTIVO CON WEB AUDIO API
 // ==========================================
-function cargarPistaActual(reproducirAutomaticamente = false) {
-    const estado = obtenerEstado();
-    const audio = document.getElementById('audio-repertorio');
-    const textoPista = document.getElementById('pista-actual-texto');
-    const canciones = estado.repertorio.canciones;
+let audioCtx = null;
 
-    if (!audio || !textoPista) return;
+function reproducirNota(freq, elementoTecla) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
 
-    if (!canciones.length) {
-        audio.removeAttribute('src');
-        textoPista.textContent = 'Sin canciones en el repertorio';
-        return;
+    if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
     }
 
-    const idx = Math.min(Math.max(estado.repertorio.indiceActual || 0, 0), canciones.length - 1);
-    const cancion = canciones[idx];
+    const ahora = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const ganancia = audioCtx.createGain();
 
-    if (audio.src !== cancion.url) {
-        audio.src = cancion.url;
-    }
-    textoPista.textContent = cancion.titulo;
+    // Mezcla suave de onda triangular para un timbre cálido de piano
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, ahora);
 
-    if (reproducirAutomaticamente) {
-        audio.play().catch(() => {});
-    }
-}
+    // Envolvente suave para evitar clics al iniciar o cortar la nota
+    ganancia.gain.setValueAtTime(0.0001, ahora);
+    ganancia.gain.exponentialRampToValueAtTime(0.22, ahora + 0.015);
+    ganancia.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.75);
 
-function alternarReproduccion() {
-    const estado = obtenerEstado();
-    const audio = document.getElementById('audio-repertorio');
-    if (!audio || !estado.repertorio.canciones.length) return;
+    osc.connect(ganancia);
+    ganancia.connect(audioCtx.destination);
 
-    if (!audio.src) {
-        cargarPistaActual(false);
-    }
+    osc.start(ahora);
+    osc.stop(ahora + 0.78);
 
-    if (audio.paused) {
-        audio.play().catch(() => {
-            window.alert('No se pudo reproducir el audio. Revisa la URL de la pista.');
-        });
-    } else {
-        audio.pause();
+    if (elementoTecla) {
+        elementoTecla.classList.add('activa');
+        setTimeout(() => elementoTecla.classList.remove('activa'), 160);
     }
 }
 
-function actualizarIconoPlay() {
+function construirPiano() {
+    const contenedor = document.getElementById('piano-teclado');
+    if (!contenedor || contenedor.dataset.construido === 'true') return;
+
+    const blancas = NOTAS_PIANO.filter(n => !n.negra);
+    const totalBlancas = blancas.length;
+    const anchoBlancaPct = 100 / totalBlancas;
+
+    let indiceBlanca = 0;
+    NOTAS_PIANO.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', `Nota ${item.nota}`);
+        btn.dataset.nota = item.nota;
+
+        if (!item.negra) {
+            btn.className = 'tecla-blanca';
+            btn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                reproducirNota(item.freq, btn);
+            });
+            contenedor.appendChild(btn);
+            indiceBlanca += 1;
+        } else {
+            btn.className = 'tecla-negra';
+            btn.style.left = `${indiceBlanca * anchoBlancaPct}%`;
+            btn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                reproducirNota(item.freq, btn);
+            });
+            contenedor.appendChild(btn);
+        }
+    });
+
+    // Soporte opcional con teclas del teclado físico (evitando disparar cuando se escribe en un input)
+    document.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        const match = NOTAS_PIANO.find(n => n.teclaFisica === e.key.toLowerCase());
+        if (match) {
+            const el = contenedor.querySelector(`[data-nota="${match.nota}"]`);
+            reproducirNota(match.freq, el);
+        }
+    });
+
+    contenedor.dataset.construido = 'true';
+}
+
+// ==========================================
+// 6. REPRODUCTOR "MI REPERTORIO" Y MODALES
+// ==========================================
+function abrirModal(id) {
+    document.getElementById(id)?.classList.remove('d-none');
+}
+
+function cerrarModal(id) {
+    document.getElementById(id)?.classList.add('d-none');
+}
+
+function renderizarRepertorio(datos) {
+    const ul = document.getElementById('lista-canciones');
+    const etiqueta = document.getElementById('pista-actual-texto');
     const audio = document.getElementById('audio-repertorio');
     const icono = document.getElementById('icono-play-footer');
-    if (!audio || !icono) return;
+    if (!ul) return;
 
-    icono.className = audio.paused ? 'fa-solid fa-play' : 'fa-solid fa-pause';
+    const canciones = datos.repertorio?.canciones || [];
+    const idx = datos.repertorio?.indiceActual || 0;
+    const actual = canciones[idx];
+
+    if (etiqueta) {
+        etiqueta.textContent = actual ? actual.titulo : 'Sin pista activa';
+    }
+    if (audio && actual && audio.src !== actual.url) {
+        audio.src = actual.url;
+    }
+    if (icono && audio) {
+        icono.className = audio.paused ? 'fa-solid fa-play' : 'fa-solid fa-pause';
+    }
+
+    ul.innerHTML = canciones.map((c, i) => `
+        <li class="d-flex align-items-center justify-content-between gap-2 p-2 rounded border border-light border-opacity-25">
+            <span class="text-truncate">${escaparHTML(c.titulo)}</span>
+            <button type="button" class="btn-piano-outline btn-sm btn-seleccionar-pista" data-indice="${i}">
+                <i class="fa-solid fa-play"></i>
+            </button>
+        </li>
+    `).join('');
 }
 
-function renderizarModalRepertorio() {
+// ==========================================
+// 7. RENDERIZADO GENERAL Y EVENTOS
+// ==========================================
+function renderizarApp() {
     const estado = obtenerEstado();
-    const lista = document.getElementById('lista-canciones');
-    if (!lista) return;
+    const pantallaAcceso = document.getElementById('pantalla-acceso');
+    const appPrincipal = document.getElementById('app-principal');
 
-    const { canciones, indiceActual } = estado.repertorio;
-
-    if (!canciones.length) {
-        lista.innerHTML = `<li class="text-light opacity-75 small">No hay canciones agregadas todavía.</li>`;
+    if (!estado.sesion?.activa) {
+        pantallaAcceso?.classList.remove('d-none');
+        appPrincipal?.classList.add('d-none');
         return;
     }
 
-    lista.innerHTML = canciones.map((cancion, index) => {
-        const esActiva = index === indiceActual;
-        return `
-            <li class="d-flex align-items-center justify-content-between gap-2 p-2 rounded" style="background: rgba(13, 40, 160, 0.48); border: 1px solid ${esActiva ? 'var(--color-light)' : 'rgba(206, 242, 243, 0.2)'};">
-                <span class="text-truncate">${escapaHTML(cancion.titulo)}</span>
-                <button type="button" class="btn-piano btn-sm py-1 px-2" data-seleccionar-pista="${index}">
-                    <i class="fa-solid fa-play"></i>
-                </button>
-            </li>
-        `;
-    }).join('');
+    pantallaAcceso?.classList.add('d-none');
+    appPrincipal?.classList.remove('d-none');
 
-    lista.querySelectorAll('[data-seleccionar-pista]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const actual = obtenerEstado();
-            actual.repertorio.indiceActual = Number(btn.dataset.seleccionarPista);
-            guardarEstado(actual);
-            cargarPistaActual(true);
-        });
+    const datos = obtenerDatosUsuarioActual(estado);
+
+    // Aplicar paleta guardada ('estudio' o 'favicon')
+    document.body.classList.remove('tema-estudio', 'tema-favicon');
+    document.body.classList.add(datos.paleta === 'favicon' ? 'tema-favicon' : 'tema-estudio');
+    document.getElementById('texto-paleta-actual').textContent = datos.paleta === 'favicon' ? 'Favicon' : 'Estudio';
+
+    // Marca con nombre del usuario
+    document.getElementById('marca-usuario').textContent = `Solfeando con ${estado.sesion.nombre}`;
+
+    // Botón de sesión en navbar
+    document.getElementById('auth-area').innerHTML = `
+        <button type="button" class="btn-piano" id="btn-abrir-cuenta">
+            <i class="fa-regular fa-user me-1"></i> ${escaparHTML(estado.sesion.nombre)}
+        </button>
+    `;
+    document.getElementById('btn-abrir-cuenta')?.addEventListener('click', () => {
+        document.getElementById('detalle-sesion-activa').textContent =
+            `Sesión iniciada como ${estado.sesion.nombre} (${estado.sesion.correo}).`;
+        abrirModal('modal-cuenta');
     });
-}
 
-// ==========================================
-// 6. RENDER GENERAL E INICIALIZACIÓN
-// ==========================================
-function renderizarTodo() {
-    const estado = obtenerEstado();
-    const elCreador = document.getElementById('nombre-creador');
-    if (elCreador) {
-        elCreador.textContent = `Creado por ${estado.creador || 'Tu Nombre'}`;
+    // Alternar entre vista de inicio ("Partitura del Día") y tablero de pizarra activa
+    const vistaInicio = document.getElementById('vista-inicio');
+    const vistaTablero = document.getElementById('vista-tablero-pizarra');
+
+    if (datos.pizarraActivaId) {
+        vistaInicio?.classList.add('d-none');
+        vistaTablero?.classList.remove('d-none');
+        renderizarTableroPizarra(datos);
+    } else {
+        vistaInicio?.classList.remove('d-none');
+        vistaTablero?.classList.add('d-none');
+        renderizarInicioPizarras(datos);
     }
 
-    renderizarSesion();
-    renderizarTableros();
-    renderizarModalPizarras();
-    renderizarModalRepertorio();
-    cargarPistaActual(false);
+    renderizarRepertorio(datos);
+    construirPiano();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Reloj inicial + cada segundo
     actualizarReloj();
     setInterval(actualizarReloj, 1000);
+    configurarAcceso();
 
-    // Botones principales del navbar
-    document.getElementById('btn-mis-pizarras')?.addEventListener('click', () => {
-        renderizarModalPizarras();
-        abrirModal('modal-mis-pizarras');
-    });
-
-    document.getElementById('btn-mi-repertorio')?.addEventListener('click', () => {
-        renderizarModalRepertorio();
-        abrirModal('modal-mi-repertorio');
-    });
-
-    document.getElementById('btn-abrir-login')?.addEventListener('click', () => {
-        abrirModal('modal-login');
-    });
-
-    // Cerrar modales con botón X o clic fuera del cuadro
+    // Cerrar modales con botones o clic en fondo
     document.querySelectorAll('[data-close-modal]').forEach(btn => {
         btn.addEventListener('click', () => cerrarModal(btn.dataset.closeModal));
     });
-
     document.querySelectorAll('.modal-backdrop-custom').forEach(backdrop => {
         backdrop.addEventListener('click', (e) => {
-            if (e.target === backdrop) {
-                backdrop.classList.add('d-none');
-            }
+            if (e.target === backdrop) backdrop.classList.add('d-none');
         });
     });
 
-    // Pestañas Login / Registro dentro del modal
-    const tabLogin = document.getElementById('tab-ir-login');
-    const tabRegistro = document.getElementById('tab-ir-registro');
-    const formLogin = document.getElementById('form-login');
-    const formRegistro = document.getElementById('form-registro');
-    const tituloLogin = document.getElementById('titulo-modal-login');
+    // Navegación superior
+    document.getElementById('btn-mis-pizarras')?.addEventListener('click', volverAInicioPizarras);
+    document.getElementById('btn-volver-pizarras')?.addEventListener('click', volverAInicioPizarras);
+    document.getElementById('btn-mi-repertorio')?.addEventListener('click', () => abrirModal('modal-mi-repertorio'));
 
-    tabLogin?.addEventListener('click', () => {
-        formLogin.classList.remove('d-none');
-        formRegistro.classList.add('d-none');
-        tituloLogin.textContent = 'Iniciar Sesión';
-    });
-
-    tabRegistro?.addEventListener('click', () => {
-        formRegistro.classList.remove('d-none');
-        formLogin.classList.add('d-none');
-        tituloLogin.textContent = 'Registrarse';
-    });
-
-    formLogin?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const usuario = document.getElementById('login-usuario').value.trim();
-        if (!usuario) return;
-
+    // Cambiar entre paleta Estudio y paleta Favicon
+    document.getElementById('btn-cambiar-paleta')?.addEventListener('click', () => {
         const estado = obtenerEstado();
-        estado.sesion.activa = true;
-        estado.sesion.nombre = usuario;
+        const datos = obtenerDatosUsuarioActual(estado);
+        if (!datos) return;
+        datos.paleta = datos.paleta === 'favicon' ? 'estudio' : 'favicon';
         guardarEstado(estado);
-        formLogin.reset();
-        cerrarModal('modal-login');
     });
 
-    formRegistro?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const nombre = document.getElementById('reg-nombre').value.trim();
-        if (!nombre) return;
-
-        const estado = obtenerEstado();
-        estado.sesion.activa = true;
-        estado.sesion.nombre = nombre;
-        guardarEstado(estado);
-        formRegistro.reset();
-        cerrarModal('modal-login');
-    });
-
-    // Botón mediano y formulario para crear pizarra (Sección 5)
-    const contenedorForm = document.getElementById('contenedor-form-pizarra');
-    const formPizarra = document.getElementById('form-nueva-pizarra');
-    const alertaPizarra = document.getElementById('alerta-pizarra');
-
-    document.getElementById('btn-toggle-form-pizarra')?.addEventListener('click', () => {
-        contenedorForm.classList.toggle('d-none');
+    // Abrir modal "+ Crear Pizarra" desde el footer fijo
+    document.getElementById('btn-abrir-crear-pizarra')?.addEventListener('click', () => {
+        document.getElementById('alerta-pizarra')?.classList.add('d-none');
+        document.getElementById('form-nueva-pizarra')?.reset();
+        abrirModal('modal-crear-pizarra');
         document.getElementById('nombre-pizarra')?.focus();
     });
 
-    document.getElementById('btn-cancelar-pizarra')?.addEventListener('click', () => {
-        contenedorForm.classList.add('d-none');
-        alertaPizarra.classList.add('d-none');
-        formPizarra.reset();
-    });
-
-    document.getElementById('btn-agregar-desde-modal')?.addEventListener('click', () => {
-        cerrarModal('modal-mis-pizarras');
-        contenedorForm.classList.remove('d-none');
-        document.getElementById('nombre-pizarra')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        document.getElementById('nombre-pizarra')?.focus();
-    });
-
-    formPizarra?.addEventListener('submit', (e) => {
+    // Guardar nueva pizarra y abrirla
+    document.getElementById('form-nueva-pizarra')?.addEventListener('submit', (e) => {
         e.preventDefault();
         const nombre = document.getElementById('nombre-pizarra').value.trim();
-        const estadoInicialPizarra = document.getElementById('estado-pizarra').value;
         const descripcion = document.getElementById('descripcion-pizarra').value.trim();
-
-        if (!nombre || !ESTADOS_VALIDOS.includes(estadoInicialPizarra)) {
-            alertaPizarra.classList.remove('d-none');
+        if (!nombre) {
+            document.getElementById('alerta-pizarra')?.classList.remove('d-none');
             return;
         }
 
-        alertaPizarra.classList.add('d-none');
         const estado = obtenerEstado();
-        estado.pizarras.push({
-            id: `pizarra-${Date.now()}`,
+        const datos = obtenerDatosUsuarioActual(estado);
+        const nuevaId = `pizarra-${Date.now()}`;
+        datos.pizarras.unshift({
+            id: nuevaId,
             nombre,
             descripcion,
-            estado: estadoInicialPizarra,
+            creadaEn: 'Hoy',
             tareas: []
         });
-
+        datos.pizarraActivaId = nuevaId;
+        cerrarModal('modal-crear-pizarra');
         guardarEstado(estado);
-        formPizarra.reset();
-        contenedorForm.classList.add('d-none');
-
-        // Abre el modal "Mis Pizarras" para mostrar la pizarra creada
-        abrirModal('modal-mis-pizarras');
     });
 
-    // Repertorio: agregar canción y controles de reproducción
+    // Delegación de eventos en lista de inicio y tablero de pizarra
+    document.addEventListener('click', (e) => {
+        const btnAbrir = e.target.closest('[data-abrir-pizarra]');
+        if (btnAbrir) {
+            abrirPizarra(btnAbrir.dataset.abrirPizarra);
+            return;
+        }
+
+        const btnEliminarPizarra = e.target.closest('[data-eliminar-pizarra]');
+        if (btnEliminarPizarra) {
+            eliminarPizarra(btnEliminarPizarra.dataset.eliminarPizarra);
+            return;
+        }
+
+        const btnAddTarea = e.target.closest('.btn-add-tarea');
+        if (btnAddTarea) {
+            agregarTarea(btnAddTarea.dataset.estado);
+            return;
+        }
+
+        const btnEditarTarea = e.target.closest('.btn-editar-tarea');
+        if (btnEditarTarea) {
+            editarTarea(btnEditarTarea.dataset.tareaId);
+            return;
+        }
+
+        const btnBorrarTarea = e.target.closest('.btn-borrar-tarea');
+        if (btnBorrarTarea) {
+            eliminarTarea(btnBorrarTarea.dataset.tareaId);
+            return;
+        }
+
+        const btnPista = e.target.closest('.btn-seleccionar-pista');
+        if (btnPista) {
+            const estado = obtenerEstado();
+            const datos = obtenerDatosUsuarioActual(estado);
+            datos.repertorio.indiceActual = Number(btnPista.dataset.indice);
+            guardarEstado(estado);
+            const audio = document.getElementById('audio-repertorio');
+            audio?.play().catch(() => {});
+            renderizarRepertorio(datos);
+        }
+    });
+
+    document.addEventListener('change', (e) => {
+        const selectMover = e.target.closest('.select-mover-tarea');
+        if (selectMover) {
+            moverTarea(selectMover.dataset.tareaId, selectMover.value);
+        }
+    });
+
+    // Reproductor del footer
+    document.getElementById('btn-play-footer')?.addEventListener('click', () => {
+        const audio = document.getElementById('audio-repertorio');
+        const estado = obtenerEstado();
+        const datos = obtenerDatosUsuarioActual(estado);
+        const actual = datos?.repertorio?.canciones?.[datos.repertorio.indiceActual || 0];
+        if (!audio || !actual) return;
+
+        if (!audio.src) audio.src = actual.url;
+        if (audio.paused) {
+            audio.play().catch(() => {});
+        } else {
+            audio.pause();
+        }
+        renderizarRepertorio(datos);
+    });
+
+    // Agregar canción a Mi Repertorio
     document.getElementById('form-nueva-cancion')?.addEventListener('submit', (e) => {
         e.preventDefault();
         const titulo = document.getElementById('titulo-cancion').value.trim();
@@ -564,36 +727,30 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!titulo || !url) return;
 
         const estado = obtenerEstado();
-        estado.repertorio.canciones.push({
+        const datos = obtenerDatosUsuarioActual(estado);
+        datos.repertorio.canciones.push({
             id: `cancion-${Date.now()}`,
             titulo,
             url
         });
-        estado.repertorio.indiceActual = estado.repertorio.canciones.length - 1;
-        guardarEstado(estado);
         e.target.reset();
-        cargarPistaActual(false);
-    });
-
-    document.getElementById('btn-play-footer')?.addEventListener('click', alternarReproduccion);
-
-    const audio = document.getElementById('audio-repertorio');
-    audio?.addEventListener('play', actualizarIconoPlay);
-    audio?.addEventListener('pause', actualizarIconoPlay);
-    audio?.addEventListener('ended', () => {
-        const estado = obtenerEstado();
-        if (!estado.repertorio.canciones.length) return;
-        estado.repertorio.indiceActual = (estado.repertorio.indiceActual + 1) % estado.repertorio.canciones.length;
         guardarEstado(estado);
-        cargarPistaActual(true);
     });
 
-    // Sincronización si otra pestaña (como board.html) modifica localStorage
-    window.addEventListener('storage', (e) => {
-        if (e.key === STORAGE_KEY) {
-            renderizarTodo();
-        }
+    // Cerrar o cambiar sesión desde el modal de cuenta
+    document.getElementById('btn-cerrar-sesion')?.addEventListener('click', () => {
+        const estado = obtenerEstado();
+        estado.sesion = { activa: false, nombre: '', correo: '' };
+        cerrarModal('modal-cuenta');
+        guardarEstado(estado);
     });
 
-    renderizarTodo();
+    document.getElementById('btn-cambiar-cuenta')?.addEventListener('click', () => {
+        const estado = obtenerEstado();
+        estado.sesion = { activa: false, nombre: '', correo: '' };
+        cerrarModal('modal-cuenta');
+        guardarEstado(estado);
+    });
+
+    renderizarApp();
 });
